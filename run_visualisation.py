@@ -6,7 +6,13 @@ Run a TRSW simulation and visualise its initial and final states.
 import numpy as np
 from config import ModelConfig
 from solver import run_simulation
-from visualisation import plot_initial_and_final
+from validation import validate_simulation
+from visualisation import (
+    plot_initial_and_final,
+    animate_simulation,
+    plot_diagnostics,
+    report_state_changes,
+)
 
 
 # Configure the simulation.
@@ -18,7 +24,7 @@ config = ModelConfig(
     epsilon=1.0,
     f=1.0,
     F=1.0,
-    t_end=0.1,
+    t_end=0.5,
     Nt=400,
 )
 
@@ -46,19 +52,36 @@ theta0 = lambda X, Y: (
     * np.sin(np.pi * Y / config.Ly)
 )
 
-
-# Run the simulation.
+# Run the simulation and save selected snapshots.
 results = run_simulation(
     config,
     D0=D0,
     u0=u0,
     v0=v0,
     theta0=theta0,
+    save_snapshots=True,
+    snapshot_interval=10,
 )
 
+#validation
+validate_simulation(results)
 
-# Plot and save the initial and final states.
+# Plot the initial and final states as before.
 plot_initial_and_final(
     results,
     save_directory="visualisations",
 )
+
+report_state_changes(results)
+
+plot_diagnostics(
+    results,
+    save_path="visualisations/diagnostics.png",
+)
+
+# Animate the simulation.
+# animate_simulation(
+#     results,
+#     interval=100,
+#     save_path="visualisations/trsw_animation.gif",
+# )
