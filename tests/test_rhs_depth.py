@@ -103,3 +103,87 @@ def test_invalid_spacing():
 
     with pytest.raises(ValueError):
         compute_depth_rhs(D, u, v, dx=1.0, dy=-1.0)
+
+@pytest.mark.parametrize(
+    "Nx, Ny, Nt",
+    [
+        (16, 8, 100),
+        (16, 8, 200),
+        (16, 8, 400),
+        (32, 16, 200),
+        (32, 16, 400),
+        (32, 16, 800),
+        (64, 32, 400),
+        (64, 32, 800),
+        (64, 32, 1600),
+    ],
+)
+def test_depth_positivity(Nx, Ny, Nt):
+    """Test depth positivity during SSP-RK3 evolution."""
+
+    Lx = 2.0
+    Ly = 1.0
+    t_end = 0.1
+    U = 1.0
+    V = 1.0
+
+    dx = Lx / Nx
+    dy = Ly / Ny
+    dt = t_end / Nt
+
+    # Cell-centred coordinates and initial depth.
+    xc = (np.arange(Nx) + 0.5) * dx
+    yc = (np.arange(Ny) + 0.5) * dy
+    Xc, Yc = np.meshgrid(xc, yc)
+
+    D = (
+        1.0
+        + 0.5
+        * np.sin(np.pi * Xc / Lx)
+        * np.sin(np.pi * Yc / Ly)
+    )
+
+    # u on vertical faces.
+    x_u = np.linspace(0.0, Lx, Nx + 1)
+    y_u = (np.arange(Ny) + 0.5) * dy
+    Xu, Yu = np.meshgrid(x_u, y_u)
+
+    u = U * np.sin(np.pi * Xu / Lx)
+
+    # v on horizontal faces.
+    x_v = (np.arange(Nx) + 0.5) * dx
+    y_v = np.linspace(0.0, Ly, Ny + 1)
+    Xv, Yv = np.meshgrid(x_v, y_v)
+
+    v = V * np.sin(np.pi * Yv / Ly)
+
+    def rhs(D):
+        return compute_depth_rhs(D, u, v, dx, dy)
+
+    min_depth = np.min(D)
+
+    for _ in range(Nt):
+
+        # SSP-RK3 stage 1.
+        k1 = rhs(D)
+        D1 = D + dt * k1
+        min_depth = min(min_depth, np.min(D1))
+
+        # SSP-RK3 stage 2.
+        k2 = rhs(D1)
+        D2 = 0.75 * D + 0.25 * (D1 + dt * k2)
+        min_depth = min(min_depth, np.min(D2))
+
+        # SSP-RK3 stage 3.
+        k3 = rhs(D2)
+        D3 = (1.0 / 3.0) * D + (2.0 / 3.0) * (
+            D2 + dt * k3
+        )
+        min_depth = min(min_depth, np.min(D3))
+
+        D = D3
+
+    assert min_depth > 0.0, (
+        f"Depth became non-positive: minimum = {min_depth:.6e}, "
+        f"grid = {Nx}x{Ny}, Nt = {Nt}"
+    )

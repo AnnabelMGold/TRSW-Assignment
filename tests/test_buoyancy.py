@@ -135,3 +135,88 @@ def test_nonfinite_values():
         compute_buoyancy_rhs(
             theta, u, v, dx=1.0, dy=1.0
         )
+
+@pytest.mark.parametrize(
+    "Nx, Ny, Nt",
+    [
+        (16, 8, 100),
+        (16, 8, 200),
+        (16, 8, 400),
+        (32, 16, 200),
+        (32, 16, 400),
+        (32, 16, 800),
+        (64, 32, 400),
+        (64, 32, 800),
+        (64, 32, 1600),
+    ],
+)
+def test_buoyancy_positivity(Nx, Ny, Nt):
+    """Test positivity of buoyancy during SSP-RK3 advection."""
+
+    Lx = 2.0
+    Ly = 1.0
+    t_end = 0.1
+    U = 1.0
+    V = 1.0
+
+    dx = Lx / Nx
+    dy = Ly / Ny
+    dt = t_end / Nt
+
+    # Vertex coordinates and initial buoyancy.
+    x_theta = np.linspace(0.0, Lx, Nx + 1)
+    y_theta = np.linspace(0.0, Ly, Ny + 1)
+
+    Xtheta, Ytheta = np.meshgrid(x_theta, y_theta)
+
+    theta = (
+        1.0
+        + 0.5
+        * np.sin(np.pi * Xtheta / Lx)
+        * np.sin(np.pi * Ytheta / Ly)
+    )
+
+    # u on vertical faces.
+    x_u = np.linspace(0.0, Lx, Nx + 1)
+    y_u = (np.arange(Ny) + 0.5) * dy
+    Xu, Yu = np.meshgrid(x_u, y_u)
+
+    u = U * np.sin(np.pi * Xu / Lx)
+
+    # v on horizontal faces.
+    x_v = (np.arange(Nx) + 0.5) * dx
+    y_v = np.linspace(0.0, Ly, Ny + 1)
+    Xv, Yv = np.meshgrid(x_v, y_v)
+
+    v = V * np.sin(np.pi * Yv / Ly)
+
+    def rhs(theta):
+        return compute_buoyancy_rhs(theta, u, v, dx, dy)
+
+    min_theta = np.min(theta)
+
+    for _ in range(Nt):
+
+        # SSP-RK3 stage 1.
+        k1 = rhs(theta)
+        theta1 = theta + dt * k1
+        min_theta = min(min_theta, np.min(theta1))
+
+        # SSP-RK3 stage 2.
+        k2 = rhs(theta1)
+        theta2 = 0.75 * theta + 0.25 * (theta1 + dt * k2)
+        min_theta = min(min_theta, np.min(theta2))
+
+        # SSP-RK3 stage 3.
+        k3 = rhs(theta2)
+        theta3 = (1.0 / 3.0) * theta + (2.0 / 3.0) * (
+            theta2 + dt * k3
+        )
+        min_theta = min(min_theta, np.min(theta3))
+
+        theta = theta3
+
+    assert min_theta > 0.0, (
+        f"Buoyancy became non-positive: minimum = {min_theta:.6e}, "
+        f"grid = {Nx}x{Ny}, Nt = {Nt}"
+    )
