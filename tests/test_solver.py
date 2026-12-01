@@ -567,3 +567,55 @@ def test_stationary_state_preservation_under_refinement(Nx, Ny, Nt):
     assert np.allclose(u, 0.0, atol=1.0e-12)
     assert np.allclose(v, 0.0, atol=1.0e-12)
     assert np.allclose(theta, 1.0, atol=1.0e-12)
+
+def test_energy_history_shapes_and_times():
+    """Verify energy is recorded at every time step."""
+
+    config = ModelConfig(
+        Lx=1.0,
+        Ly=1.0,
+        Nx=6,
+        Ny=5,
+        epsilon=1.0,
+        f=1.0,
+        F=1.0,
+        t_end=0.1,
+        Nt=10,
+    )
+
+    result = run_simulation(config)
+    energy = result["energy"]
+
+    for key in (
+        "time",
+        "kinetic_energy",
+        "potential_energy",
+        "total_energy",
+        "relative_error",
+    ):
+        assert len(energy[key]) == config.Nt + 1
+
+    assert energy["time"][0] == 0.0
+    assert np.isclose(energy["time"][-1], config.t_end)
+
+
+def test_stationary_state_energy_conservation():
+    """Verify energy remains constant for a stationary uniform state."""
+
+    config = ModelConfig(
+        Lx=1.0,
+        Ly=1.0,
+        Nx=6,
+        Ny=5,
+        epsilon=1.0,
+        f=1.0,
+        F=1.0,
+        t_end=0.1,
+        Nt=10,
+    )
+
+    result = run_simulation(config)
+    energy = result["energy"]
+
+    assert np.allclose(energy["total_energy"], energy["total_energy"][0])
+    assert np.allclose(energy["relative_error"], 0.0)
