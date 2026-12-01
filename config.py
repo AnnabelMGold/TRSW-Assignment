@@ -7,6 +7,7 @@ grid resolution and time-stepping configuration.
 """
 
 from dataclasses import dataclass
+import numpy as np
 
 
 @dataclass
@@ -45,6 +46,10 @@ class ModelConfig:
     # Time-stepping parameters
     t_end: float = 1.0
     Nt: int = 1000
+
+    # Bathymetry: Gaussian seamount
+    bathymetry: callable = lambda x, y: (
+        0.2 * np.exp(-((x - 0.5)**2 + (y - 0.5)**2) / 0.02))
 
     def __post_init__(self):
         """

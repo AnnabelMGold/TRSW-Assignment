@@ -73,6 +73,9 @@ def run_simulation(
     # Time-step size.
     dt = config.compute_dt()
 
+    #Bathymetry
+    b = config.bathymetry(grid["Xc"], grid["Yc"])
+
     # Store the initial state for reference.
     initial_state = tuple(q.copy() for q in state)
 
@@ -129,6 +132,7 @@ def run_simulation(
         config.epsilon,
         config.f,
         config.F,
+        b
     )
 
     # Advance the model in time.

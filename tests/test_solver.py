@@ -38,6 +38,7 @@ def test_stationary_uniform_state():
         F=1.0,
         t_end=0.1,
         Nt=10,
+        bathymetry= lambda x, y: 0.0
     )
 
     result = run_simulation(config)
@@ -424,6 +425,7 @@ def _validation_config(Nx, Ny, Nt):
         F=1.0,
         t_end=0.1,
         Nt=Nt,
+        bathymetry= lambda x, y: 0.0
     )
 
 
@@ -612,6 +614,7 @@ def test_stationary_state_energy_conservation():
         F=1.0,
         t_end=0.1,
         Nt=10,
+        bathymetry= lambda x, y: 0.0
     )
 
     result = run_simulation(config)

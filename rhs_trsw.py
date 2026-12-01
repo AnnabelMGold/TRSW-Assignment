@@ -17,7 +17,7 @@ from rhs_buoyancy import compute_buoyancy_rhs
 
 
 def compute_trsw_rhs(
-    D, u, v, theta, dx, dy, epsilon, f, F
+    D, u, v, theta, dx, dy, epsilon, f, F, b
 ):
     """
     Compute all four TRSW tendencies.
@@ -60,7 +60,7 @@ def compute_trsw_rhs(
     # Momentum tendencies.
     dudt, dvdt = compute_momentum_rhs(
         D, u, v, theta,
-        dx, dy, epsilon, f, F
+        dx, dy, epsilon, f, F, b
     )
 
     # Buoyancy tendency.

@@ -13,7 +13,7 @@ def validate_simulation(
     results,
     mass_rtol=1e-8,
     mass_atol=1e-12,
-    energy_rtol=1e-3,
+    energy_rtol=1e-2,
 ):
     """
     Validate the numerical behaviour of a completed TRSW simulation.

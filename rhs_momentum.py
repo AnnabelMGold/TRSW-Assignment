@@ -89,7 +89,7 @@ def _vertices_to_v_faces(q):
     """Interpolate a vertex-centred field to horizontal faces."""
     return 0.5 * (q[:, :-1] + q[:, 1:])
 
-def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
+def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F, b):
     """
     Compute the staggered-grid momentum tendencies.
 
@@ -118,6 +118,9 @@ def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
 
     F : float
         Parameter in gamma = sqrt(theta)/F.
+
+    b : ndarray, shape (Ny, Nx)
+        Buoyancy at cell centres
 
     Returns
     -------
@@ -183,13 +186,24 @@ def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
     gamma = np.sqrt(theta) / F
 
     # Interpolate gamma from vertices to cell centres.
-    gamma_cells = 0.25 * (
-        gamma[:-1, :-1] + gamma[:-1, 1:]
-        + gamma[1:, :-1] + gamma[1:, 1:]
+    theta_cells = 0.25 * (
+        theta[:-1, :-1] + theta[:-1, 1:]
+        + theta[1:, :-1] + theta[1:, 1:]
     )
 
     # Compute the pressure-like field S = D*gamma at cell centres.
-    S = D * gamma_cells
+    #S = (D - b) * gamma^2 and coefficient A of grad theta
+
+    S = (D - b) * theta_cells
+
+    A = (D - b)**2 / (2*D) 
+
+    #Interpolate A onto velocity faces
+    A_x = np.zeros((Ny, Nx + 1))
+    A_y = np.zeros((Ny + 1, Nx))
+
+    A_x[:, 1:-1] = 0.5 * (A[:, :-1] + A[:, 1:])
+    A_y[1:-1, :] = 0.5 * (A[:-1, :] + A[1:, :])
 
     # Compute gradients of S directly at velocity faces.
     dS_dx = np.zeros((Ny, Nx + 1))
@@ -197,6 +211,12 @@ def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
 
     dS_dx[:, 1:-1] = (S[:, 1:] - S[:, :-1]) / dx
     dS_dy[1:-1, :] = (S[1:, :] - S[:-1, :]) / dy
+
+    dtheta_dx = np.zeros((Ny, Nx + 1))
+    dtheta_dy = np.zeros((Ny + 1, Nx))
+
+    dtheta_dx[:, 1:-1] = (theta_cells[:, 1:] - theta_cells[:, :-1]) / dx
+    dtheta_dy[1:-1, :] = (theta_cells[1:, :] - theta_cells[:-1, :]) / dy
 
     # Interpolate gamma from vertices to velocity faces.
     gamma_u = _vertices_to_u_faces(gamma)
@@ -219,6 +239,7 @@ def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
         -v_at_u * du_dy
         +(f / epsilon) * v_at_u
         -(gamma_u / epsilon) * dS_dx
+        + A_x * dtheta_dx
     )
 
     # Vertical velocity tendency.
@@ -227,6 +248,7 @@ def compute_momentum_rhs(D, u, v, theta, dx, dy, epsilon, f, F):
         -v * dv_dy
         -(f / epsilon) * u_at_v
         -(gamma_v / epsilon) * dS_dy
+        + A_y * dtheta_dy
     )
 
     # Enforce zero tendency on the normal velocity boundary faces.
