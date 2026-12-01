@@ -8,8 +8,8 @@ The model solves the following system:
 
 $$
 \epsilon \frac{D\mathbf{u}}{Dt}
-+ f\mathbf{n}\times\mathbf{u}
-+ \gamma\nabla(D\gamma)=0
++ f\,\mathbf{n}\times\mathbf{u}
++ \gamma\,\nabla(D\gamma)=0
 $$
 
 $$
