@@ -8,7 +8,7 @@ and reconstruct buoyancy traces on the physical boundary faces.
 
 Governing boundary conditions:
     n · u = 0
-    n × grad(theta) = 0
+    n x grad(theta) = 0
 
 These functions do not advance the solution in time.
 """

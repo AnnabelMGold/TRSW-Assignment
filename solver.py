@@ -19,6 +19,8 @@ def run_simulation(
     u0=0.0,
     v0=0.0,
     theta0=1.0,
+    save_snapshots=False,
+    snapshot_interval=1,
 ):
     """
     Run the TRSW model from t=0 to t_end.
@@ -73,6 +75,17 @@ def run_simulation(
     # Store the initial state for reference.
     initial_state = tuple(q.copy() for q in state)
 
+    # Prepare optional storage for animation snapshots.
+    snapshots = []
+    snapshot_times = []
+
+    if save_snapshots:
+        if not isinstance(snapshot_interval, int) or snapshot_interval < 1:
+            raise ValueError("snapshot_interval must be a positive integer.")
+
+        snapshots.append(tuple(q.copy() for q in state))
+        snapshot_times.append(0.0)
+
     # Model parameters passed to the combined RHS.
     rhs_args = (
         grid["dx"],
@@ -83,13 +96,19 @@ def run_simulation(
     )
 
     # Advance the model in time.
-    for _ in range(config.Nt):
+    for step in range(config.Nt):
         state = ssprk3_step(
             state,
             dt,
             compute_trsw_rhs,
             *rhs_args,
         )
+
+        # Save selected states for animation.
+        if save_snapshots:
+            if (step + 1) % snapshot_interval == 0 or step + 1 == config.Nt:
+                snapshots.append(tuple(q.copy() for q in state))
+                snapshot_times.append((step + 1) * dt)
 
     # Final time.
     final_time = config.Nt * dt
@@ -101,4 +120,6 @@ def run_simulation(
         "final_state": state,
         "dt": dt,
         "final_time": final_time,
+        "snapshots": snapshots,
+        "snapshot_times": snapshot_times,
     }

@@ -151,6 +151,7 @@ def create_initial_conditions(
     theta = evaluate_field(
         theta0, grid["Xtheta"], grid["Ytheta"], "theta0"
     )
+    validate_buoyancy_boundary(theta)
 
     # Evaluate each velocity component at its own face locations.
     u = evaluate_field(u0, grid["Xu"], grid["Yu"], "u0")
@@ -162,8 +163,6 @@ def create_initial_conditions(
 
     if np.any(theta <= 0):
         raise ValueError("Initial buoyancy theta must be strictly positive.")
-
-    validate_buoyancy_boundary(theta)
 
     # Enforce zero normal velocity at the physical boundary faces.
     u[:, 0] = 0.0
