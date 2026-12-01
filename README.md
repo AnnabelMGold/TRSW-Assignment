@@ -7,9 +7,7 @@ A Python implementation of the Thermal Rotating Shallow Water model using a stag
 The model solves the following system:
 
 $$
-\epsilon \frac{D\mathbf{u}}{Dt}
-+ f\,\mathbf{n}\times\mathbf{u}
-+ \gamma\,\nabla(D\gamma)=0
+\epsilon \frac{D\mathbf{u}}{Dt} + f\mathbf{n}\times\mathbf{u} + \gamma\nabla(D\gamma)=0
 $$
 
 $$
