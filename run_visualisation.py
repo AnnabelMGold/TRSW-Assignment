@@ -10,22 +10,22 @@ from validation import validate_simulation
 from visualisation import (
     plot_initial_and_final,
     animate_simulation,
-    plot_diagnostics,
+    plot_depth_diagnostics,
+    plot_energy_diagnostics,
     report_state_changes,
 )
 
-
 # Configure the simulation.
 config = ModelConfig(
-    Lx=2.0,
+    Lx=1.0,
     Ly=1.0,
-    Nx=64,
-    Ny=32,
-    epsilon=1.0,
+    Nx=100,
+    Ny=100,
+    epsilon=0.1,
     f=1.0,
     F=1.0,
-    t_end=0.5,
-    Nt=400,
+    t_end=1,
+    Nt=10000,
 )
 
 
@@ -74,14 +74,19 @@ plot_initial_and_final(
 
 report_state_changes(results)
 
-plot_diagnostics(
+plot_depth_diagnostics(
     results,
-    save_path="visualisations/diagnostics.png",
+    save_path="visualisations/depth_diagnostics.png",
+)
+
+plot_energy_diagnostics(
+    results,
+    save_path="visualisations/energy_diagnostics.png",
 )
 
 # Animate the simulation.
-# animate_simulation(
-#     results,
-#     interval=100,
-#     save_path="visualisations/trsw_animation.gif",
-# )
+animate_simulation(
+    results,
+    interval=100,
+    save_path="visualisations/trsw_animation.gif",
+)

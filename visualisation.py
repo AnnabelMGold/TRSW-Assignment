@@ -290,7 +290,7 @@ def animate_simulation(results, interval=100, save_path=None):
     return animation
 
 
-def plot_diagnostics(results, save_path=None):
+def plot_depth_diagnostics(results, save_path=None):
     """
     Plot minimum and maximum depth throughout a TRSW simulation.
 
@@ -339,6 +339,55 @@ def plot_diagnostics(results, save_path=None):
     axes[1].plot(times, maximum_depth)
     axes[1].set_title("Maximum depth")
     axes[1].set_ylabel("Maximum D")
+    axes[1].set_xlabel("Time")
+    axes[1].grid(True)
+
+    fig.tight_layout()
+
+    if save_path is not None:
+        save_path = Path(save_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_path, dpi=150, bbox_inches="tight")
+
+    plt.show()
+
+    return fig, axes
+
+def plot_energy_diagnostics(results, save_path=None):
+    """
+    Plot total energy and relative energy error throughout a simulation.
+
+    Parameters
+    ----------
+    results : dict
+        Dictionary returned by run_simulation().
+    save_path : str or Path, optional
+        File path at which to save the diagnostic figure.
+
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+        The diagnostic figure.
+    axes : numpy.ndarray
+        Array containing the two plot axes.
+    """
+    energy = results["energy"]
+
+    times = energy["time"]
+    total_energy = energy["total_energy"]
+    relative_error = energy["relative_error"]
+
+    fig, axes = plt.subplots(2, 1, figsize=(9, 7))
+
+    axes[0].plot(times, total_energy)
+    axes[0].set_title("Total energy")
+    axes[0].set_ylabel("Energy")
+    axes[0].set_xlabel("Time")
+    axes[0].grid(True)
+
+    axes[1].plot(times, relative_error)
+    axes[1].set_title("Relative energy error")
+    axes[1].set_ylabel("Relative error")
     axes[1].set_xlabel("Time")
     axes[1].grid(True)
 

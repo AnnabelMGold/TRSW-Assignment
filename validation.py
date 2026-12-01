@@ -13,6 +13,7 @@ def validate_simulation(
     results,
     mass_rtol=1e-8,
     mass_atol=1e-12,
+    energy_rtol=1e-3,
 ):
     """
     Validate the numerical behaviour of a completed TRSW simulation.
@@ -26,6 +27,8 @@ def validate_simulation(
         Relative tolerance for total depth conservation.
     mass_atol : float
         Absolute tolerance for total depth conservation.
+    energy_rtol : float
+        Relative tolerance for total energy conservation.
 
     Returns
     -------
@@ -43,6 +46,10 @@ def validate_simulation(
     """
     snapshots = results["snapshots"]
     times = results["snapshot_times"]
+    energy = results["energy"]
+    energy_times = energy["time"]
+    total_energy = energy["total_energy"]
+    energy_relative_error = energy["relative_error"]
 
     if not snapshots:
         raise ValueError(
@@ -52,6 +59,20 @@ def validate_simulation(
     if len(snapshots) != len(times):
         raise ValueError(
             "The number of snapshots and snapshot times differs."
+        )
+
+    if not (
+        len(energy_times)
+        == len(total_energy)
+        == len(energy_relative_error)
+    ):
+        raise ValueError(
+            "The energy history arrays have inconsistent lengths."
+        )
+
+    if not np.all(np.isfinite(total_energy)):
+        raise FloatingPointError(
+            "Total energy contains NaN or infinite values."
         )
 
     grid = results["grid"]
@@ -113,6 +134,17 @@ def validate_simulation(
 
         total_depth = np.sum(D) * dx * dy
         mass_error = abs(total_depth - initial_total_depth)
+        max_relative_energy_error = np.max(
+            energy_relative_error
+        )
+
+        if max_relative_energy_error > energy_rtol:
+            raise RuntimeError(
+                "Energy conservation check failed. "
+                f"Maximum relative error: "
+                f"{max_relative_energy_error:.8e}, "
+                f"tolerance: {energy_rtol:.8e}"
+            )
 
         allowed_error = (
             mass_atol
@@ -144,17 +176,23 @@ def validate_simulation(
         "max_relative_mass_error": max_relative_mass_error,
         "minimum_depth": minimum_depth,
         "minimum_buoyancy": minimum_buoyancy,
+        "max_relative_energy_error": max_relative_energy_error,
     }
 
     print("\nTRSW numerical validation")
     print("--------------------------")
     print("Mass conservation: PASS")
+    print("Energy conservation: PASS")
     print("Depth positivity:  PASS")
     print("Buoyancy positivity: PASS")
     print("Finite values:     PASS")
     print(
         f"Maximum relative mass error: "
         f"{max_relative_mass_error:.8e}"
+    )
+    print(
+        f"Maximum relative energy error: "
+        f"{max_relative_energy_error:.8e}"
     )
     print(f"Minimum depth:     {minimum_depth:.8e}")
     print(f"Minimum buoyancy:  {minimum_buoyancy:.8e}")
