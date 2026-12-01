@@ -2,39 +2,39 @@
 
 A Python implementation of the Thermal Rotating Shallow Water model using a staggered grid and SSP-RK3 time integration.
 
-## Governing equations
+## Governing Equations
 
-The model solves:
+The model solves the following system:
 
-**Momentum equation**
-
-\[
+$$
 \epsilon \frac{D\mathbf{u}}{Dt}
-+f\mathbf{n}\times\mathbf{u}
-+\gamma\nabla(D\gamma)=0
-\]
++ f\mathbf{n}\times\mathbf{u}
++ \gamma\nabla(D\gamma)=0
+$$
 
-**Depth equation**
-
-\[
+$$
 D_t+\nabla\cdot(D\mathbf{u})=0
-\]
+$$
 
-**Buoyancy equation**
-
-\[
+$$
 \frac{D\gamma}{Dt}=0
-\]
+$$
 
-Subject to:
+Subject to the boundary conditions:
 
-\[
-\mathbf{n}\cdot\mathbf{u}=0,
-\qquad
+$$
+\mathbf{n}\cdot\mathbf{u}=0
+$$
+
+$$
 \mathbf{n}\times\nabla\theta=0
-\]
+$$
 
-where \(\gamma=\sqrt{\theta}/F\).
+where
+
+$$
+\gamma=\frac{\sqrt{\theta}}{F}.
+$$
 
 ## Project structure
 
